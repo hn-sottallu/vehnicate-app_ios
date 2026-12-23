@@ -1,2 +1,6 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
+
+// Replaced by Local.xcconfig, which each Mac makes for itself (see ios/README.md).
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-set
+#include? "Local.xcconfig"

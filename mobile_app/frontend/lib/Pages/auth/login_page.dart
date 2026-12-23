@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart' show UserCredential;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/custom_snackbar.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -92,11 +94,17 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> _googleSignIn() async {
+  Future<void> _googleSignIn() =>
+      _socialSignIn(() => AuthService().signInWithGoogle());
+
+  Future<void> _appleSignIn() =>
+      _socialSignIn(() => AuthService().signInWithApple());
+
+  Future<void> _socialSignIn(Future<UserCredential> Function() signIn) async {
     setState(() => _isLoading = true);
 
     try {
-      final credential = await AuthService().signInWithGoogle();
+      final credential = await signIn();
 
       final user = credential.user;
       if (user == null) {
@@ -426,6 +434,19 @@ class _LoginPageState extends State<LoginPage> {
                     ),
 
                     const SizedBox(height: 32),
+
+                    if (defaultTargetPlatform == TargetPlatform.iOS) ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: BrandButton(
+                          label: 'Continue with Apple',
+                          icon: FontAwesomeIcons.apple,
+                          secondary: true,
+                          onPressed: _isLoading ? null : _appleSignIn,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
 
                     // Google Sign In
                     SizedBox(

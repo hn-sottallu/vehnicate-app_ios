@@ -1,0 +1,3 @@
+// The widget extension: app version and signing team, but no Flutter or pods.
+#include "Generated.xcconfig"
+#include? "Local.xcconfig"

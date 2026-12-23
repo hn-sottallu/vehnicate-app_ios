@@ -45,26 +45,59 @@
 		<true/>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLName</key>
+				<string>com.vehnway.app</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>vehnway</string>
+				</array>
+			</dict>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLName</key>
+				<string>google-sign-in</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+				</array>
+			</dict>
+		</array>
+		<key>FlutterDeepLinkingEnabled</key>
+		<false/>
+		<key>NSSupportsLiveActivities</key>
+		<true/>
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>vehnway_trip_ready_check</string>
+			<string>com.pravera.flutter_foreground_task.refresh</string>
+		</array>
 		<key>NSPhotoLibraryAddUsageDescription</key>
 		<string>Allow access to save photos to your library</string>
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>location</string>
-			<string>processing</string>
 			<string>fetch</string>
 		</array>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>This app needs location access to collect driving data even when in the background</string>
+		<string>vehnWay uses your location to keep recording a trip you started while the screen is off or another app is open.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>This app needs location access to collect driving data</string>
+		<string>vehnWay uses your location to record your trips: the route, distance and speed.</string>
 		<key>NSLocationAlwaysUsageDescription</key>
-		<string>This app needs location access to collect driving data even when in the background</string>
+		<string>vehnWay uses your location to keep recording a trip you started while the screen is off or another app is open.</string>
 		<key>NSMotionUsageDescription</key>
-		<string>This app needs motion sensor access to collect driving data</string>
+		<string>vehnWay uses the motion sensors to measure how smoothly you drive.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>We need access to your photo library to select a profile picture.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>We need access to your camera to take a profile picture.</string>
+		<string>vehnWay uses the camera to photograph the road on drives you start with the camera, and to take a profile picture.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 		<key>UIViewControllerBasedStatusBarAppearance</key>

@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:vehnway/Widgets/brand/brand.dart';
 import 'package:flutter/services.dart';
@@ -108,8 +109,11 @@ class _ImuCollectorState extends State<ImuCollector>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // On iPhone "inactive" is only a call banner or the Control Center being
+    // pulled down; the camera keeps working then.
     if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+        (state == AppLifecycleState.inactive &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
       if (widget.useCamera && isCollecting && !isStopping) {
         CustomSnackBar.showWarning(
           context,

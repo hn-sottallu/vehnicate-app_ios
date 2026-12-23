@@ -5,6 +5,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:vehnway/core/constants/app_config.dart';
@@ -12,7 +13,8 @@ import 'package:vehnway/services/supabase/supabase_core_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
 
 // A service that:
-// - Captures full RGB images using takePicture()
+// - Captures full RGB images using takePicture(), or on iPhone the camera's
+//   video frames: iOS plays the shutter sound for every photo
 // - Throttles to ~2 fps (configurable)
 // - Buffers to /cache and uploads every 10s to Supabase (storage + metadata)
 // - Provides basic retry by keeping files in cache until upload succeeds
@@ -49,6 +51,8 @@ class CameraServiceRGB {
   int _processedCount = 0;
   int _uploadedCount = 0;
   bool _isUploading = false;
+  bool _isSavingFrame = false;
+  DateTime _lastFrameAt = DateTime.fromMillisecondsSinceEpoch(0);
   VoidCallback? onStatsUpdated;
 
   // Public getters
@@ -130,7 +134,9 @@ class CameraServiceRGB {
       ResolutionPreset
           .medium, // Use medium to avoid massive files if high isn't needed
       enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg, // We want JPEGs from takePicture
+      // We want JPEGs from takePicture; iPhone video frames come as BGRA.
+      imageFormatGroup:
+          Platform.isIOS ? ImageFormatGroup.bgra8888 : ImageFormatGroup.jpeg,
     );
 
     await _controller!.initialize();
@@ -157,7 +163,11 @@ class CameraServiceRGB {
     onStatsUpdated?.call();
 
     try {
-      _startCaptureTimer();
+      if (Platform.isIOS) {
+        await _controller!.startImageStream(_onVideoFrame);
+      } else {
+        _startCaptureTimer();
+      }
       _isStreaming = true;
       AppLogger.info('Started camera streaming for vehicle $vehicleId');
     } catch (e, stack) {
@@ -178,6 +188,9 @@ class CameraServiceRGB {
       _captureTimer?.cancel();
       _batchTimer?.cancel();
       _isStreaming = false;
+      if (_controller?.value.isStreamingImages ?? false) {
+        await _controller!.stopImageStream();
+      }
 
       // Wait for any ongoing upload to finish before triggering the final one
       while (_isUploading) {
@@ -199,6 +212,77 @@ class CameraServiceRGB {
       await _captureFrame();
     });
   }
+
+  /// iPhone: keeps one video frame every [_captureInterval].
+  void _onVideoFrame(CameraImage image) {
+    final now = DateTime.now();
+    if (!_isStreaming ||
+        _isSavingFrame ||
+        now.difference(_lastFrameAt) < _captureInterval) {
+      return;
+    }
+    _lastFrameAt = now;
+    _isSavingFrame = true;
+    unawaited(
+      _saveVideoFrame(
+        image,
+        now.millisecondsSinceEpoch,
+      ).whenComplete(() => _isSavingFrame = false),
+    );
+  }
+
+  Future<void> _saveVideoFrame(CameraImage image, int timestampMs) async {
+    final sessionId = _sessionId ?? 'unknown_session';
+    final vehicleId = _vehicleId ?? 'unknown_vehicle';
+    final deviceId = _deviceId ?? 'unknown_device';
+    try {
+      final plane = image.planes.first;
+      final path =
+          '${_framesDir.path}/'
+          'frame_${sessionId}_${vehicleId}_${timestampMs}_$deviceId.jpg';
+      await _writeJpeg(
+        // A copy: the plane is a window into a larger buffer.
+        Uint8List.fromList(plane.bytes),
+        image.width,
+        image.height,
+        plane.bytesPerRow,
+        path,
+      );
+      _pendingFrames.add(
+        _FrameRecord(
+          filePath: path,
+          timestampMs: timestampMs,
+          sessionId: sessionId,
+          deviceId: deviceId,
+          vehicleId: vehicleId,
+        ),
+      );
+      _processedCount++;
+      onStatsUpdated?.call();
+      if (_pendingFrames.length >= _batchSize) unawaited(uploadBatch());
+    } catch (e, stack) {
+      AppLogger.error('Error saving camera frame', e, stack);
+    }
+  }
+
+  /// Static, so the isolate is handed only these values and not the service.
+  static Future<void> _writeJpeg(
+    Uint8List bgra,
+    int width,
+    int height,
+    int bytesPerRow,
+    String path,
+  ) => Isolate.run(() async {
+    final frame = img.Image.fromBytes(
+      width: width,
+      height: height,
+      bytes: bgra.buffer,
+      rowStride: bytesPerRow,
+      numChannels: 4,
+      order: img.ChannelOrder.bgra,
+    );
+    await File(path).writeAsBytes(img.encodeJpg(frame, quality: 70));
+  });
 
   Future<void> _captureFrame() async {
     if (_controller == null ||

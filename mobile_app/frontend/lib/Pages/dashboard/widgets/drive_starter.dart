@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -12,6 +13,12 @@ import 'package:vehnway/core/constants/app_gradients.dart';
 /// Shared "start a drive" flow (vehicle check, camera choice, permissions).
 class DriveStarter {
   DriveStarter._();
+
+  static String get _preciseLocationSteps =>
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? 'In Settings, open Location and turn on "Precise Location".'
+          : 'In Settings, open Permissions, then Location, and turn on "Use '
+              'precise location".';
 
   static Future<bool?> chooseCameraMode(BuildContext context) {
     return showDialog<bool>(
@@ -74,11 +81,10 @@ class DriveStarter {
           builder:
               (dialogContext) => AlertDialog(
                 title: const Text('Turn on precise location'),
-                content: const Text(
+                content: Text(
                   'vehnWay only has your approximate location, so your trip '
-                  'map and speeds will be rough. In Settings, open '
-                  'Permissions, then Location, and turn on "Use precise '
-                  'location".',
+                  'map and speeds will be rough. '
+                  '$_preciseLocationSteps',
                 ),
                 actions: [
                   TextButton(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:vehnway/utils/app_logger.dart';
@@ -7,17 +8,22 @@ class TripAlerts {
   static const _channelKey = 'vehnway_trip_alerts';
   static const _id = 1700;
 
+  // iPhones have no recording notification.
+  static String get _howToEnd =>
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? 'open vehnWay and tap End trip.'
+          : 'tap End trip on the recording notification.';
+
   static Future<void> still() => _show(
     'Are you still driving?',
     'Your car has been still for 10 minutes. The trip will end by itself if '
-        'it stays parked. To end it now, tap End trip on the recording '
-        'notification.',
+        'it stays parked. To end it now, $_howToEnd',
   );
 
   static Future<void> long(int hours) => _show(
     'Your trip is still recording',
-    'It has been running for $hours hours. If you have finished driving, tap '
-        'End trip on the recording notification.',
+    'It has been running for $hours hours. If you have finished driving, '
+        '$_howToEnd',
   );
 
   static Future<void> ended({required bool parked}) => _show(

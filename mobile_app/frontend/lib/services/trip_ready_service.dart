@@ -9,6 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vehnway/core/constants/app_config.dart';
+import 'package:vehnway/services/firebase_env.dart';
 import 'package:vehnway/services/supabase/supabase_core_service.dart';
 import 'package:vehnway/utils/app_logger.dart';
 import 'package:workmanager/workmanager.dart';
@@ -17,9 +18,10 @@ import 'package:workmanager/workmanager.dart';
 ///
 /// Ended trips wait in a short list on the phone. The list is checked when the
 /// app opens or comes back, and every 15 minutes in the background while it is
-/// not empty. No server change is needed: it reads the trip's own row.
+/// not empty (on iPhone, whenever iOS allows it). No server change is needed: it reads the trip's own row.
 class TripReadyService {
   static const _prefsKey = 'trips_waiting_for_processing';
+  // On iPhone also in Info.plist and AppDelegate.swift.
   static const _task = 'vehnway_trip_ready_check';
   static const _channelKey = 'vehnway_trip_ready';
   static const _giveUpAfter = Duration(days: 3);
@@ -203,14 +205,7 @@ void tripReadyCallback() {
       );
       await dotenv.load(fileName: '.env.$environment');
       if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: FirebaseOptions(
-            apiKey: dotenv.get('FIREBASE_API_KEY'),
-            appId: dotenv.get('FIREBASE_APP_ID'),
-            messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
-            projectId: dotenv.get('FIREBASE_PROJECT_ID'),
-          ),
-        );
+        await Firebase.initializeApp(options: FirebaseEnv.options);
       }
       // Firebase brings back the signed-in user on its own; give it a moment.
       if (FirebaseAuth.instance.currentUser == null) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 /// Owns the Android foreground notification for a running trip.
@@ -7,7 +8,12 @@ import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 /// Sensor acquisition stays in [ImuCollectionController]; this task exists so
 /// Android keeps the active drive visible to the user while the app is not on
 /// the collector page.
+///
+/// iPhones have no such service: there the trip's own location updates keep the
+/// app running, and the Live Activity shows the trip (see pip_service.dart).
 class ForegroundCollectionService {
+  static bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
+
   static const _serviceId = 1201;
   static const stopActionId = 'stop_imu_collection';
   static const restoreActionId = 'restore_imu_notification';
@@ -51,6 +57,7 @@ class ForegroundCollectionService {
   }
 
   static Future<bool> start() async {
+    if (_isIOS) return true;
     if (await FlutterForegroundTask.isRunningService) return true;
 
     final result = await FlutterForegroundTask.startService(
@@ -68,6 +75,7 @@ class ForegroundCollectionService {
   }
 
   static Future<void> stop() async {
+    if (_isIOS) return;
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.stopService();
     }

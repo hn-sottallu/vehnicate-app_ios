@@ -1,10 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart' as firebase;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:vehnway/services/firebase_env.dart';
 
 class AuthService {
   final firebase.FirebaseAuth _auth = firebase.FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    clientId: FirebaseEnv.googleClientId,
+  );
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
   // Get current user
@@ -115,6 +118,31 @@ class AuthService {
     }
   }
 
+  firebase.AppleAuthProvider get _appleProvider =>
+      firebase.AppleAuthProvider()
+        ..addScope('email')
+        ..addScope('name');
+
+  // Sign in with Apple. The App Store asks for it next to Google sign-in.
+  Future<firebase.UserCredential> signInWithApple() async {
+    try {
+      final result = await _auth.signInWithProvider(_appleProvider);
+      await _analytics.logLogin(loginMethod: 'apple');
+      return result;
+    } on firebase.FirebaseAuthException catch (e) {
+      await _analytics.logEvent(
+        name: 'login_failed',
+        parameters: {'method': 'apple', 'error_code': e.code},
+      );
+      if (e.code == 'canceled') {
+        throw Exception('Apple sign in was cancelled');
+      }
+      throw Exception(_handleAuthException(e));
+    } catch (e) {
+      throw Exception('Failed to sign in with Apple: $e');
+    }
+  }
+
   // Sign out
   Future<void> signOut() async {
     try {
@@ -153,6 +181,23 @@ class AuthService {
       throw Exception('Failed to reauthenticate: ${_handleAuthException(e)}');
     } catch (e) {
       throw Exception('Failed to reauthenticate with Google: $e');
+    }
+  }
+
+  // Reauthenticate with Apple, before deleting the account. Also withdraws the
+  // app's access to the Apple account, which Apple requires on deletion.
+  Future<void> reauthenticateWithApple() async {
+    try {
+      final user = currentUser;
+      if (user == null) throw Exception('No current user to reauthenticate.');
+
+      final result = await user.reauthenticateWithProvider(_appleProvider);
+      final code = result.additionalUserInfo?.authorizationCode;
+      if (code != null) await _auth.revokeTokenWithAuthorizationCode(code);
+    } on firebase.FirebaseAuthException catch (e) {
+      throw Exception('Failed to reauthenticate: ${_handleAuthException(e)}');
+    } catch (e) {
+      throw Exception('Failed to reauthenticate with Apple: $e');
     }
   }
 

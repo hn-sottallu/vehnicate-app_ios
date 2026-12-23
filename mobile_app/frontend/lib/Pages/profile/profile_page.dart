@@ -189,7 +189,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     } else {
       try {
-        // Show loading dialog for Google Auth
+        // Show loading dialog for Google or Apple
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -201,7 +201,11 @@ class _ProfilePageState extends State<ProfilePage> {
           },
         );
 
-        await AuthService().reauthenticateWithGoogle();
+        if (firebaseUser.providerData.any((p) => p.providerId == 'apple.com')) {
+          await AuthService().reauthenticateWithApple();
+        } else {
+          await AuthService().reauthenticateWithGoogle();
+        }
 
         // 1. Delete from Supabase
         await SupabaseUserService().deleteUser();
@@ -578,7 +582,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               if (!shown && context.mounted) {
                                 CustomSnackBar.showInfo(
                                   context,
-                                  'Long-press your home screen, tap Widgets, then pick vehnWay.',
+                                  StartDriveWidget.manualSteps,
                                 );
                               }
                             },

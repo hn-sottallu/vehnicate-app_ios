@@ -254,6 +254,7 @@ class ImuCollectionController extends ChangeNotifier
     if (now.difference(_lastGpsNotify) >= const Duration(seconds: 1)) {
       _lastGpsNotify = now;
       notifyListeners();
+      unawaited(PipService.updateTrip(km: distanceKm, kmh: _speedKmh));
     }
   }
 

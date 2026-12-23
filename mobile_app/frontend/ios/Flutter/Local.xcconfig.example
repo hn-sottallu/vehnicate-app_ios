@@ -1,0 +1,7 @@
+// Copy to Local.xcconfig (not in git) and fill in.
+
+// Apple Developer team ID: developer.apple.com > Account > Membership details.
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// REVERSED_CLIENT_ID from the iOS app's GoogleService-Info.plist.
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.xxxxxxxx

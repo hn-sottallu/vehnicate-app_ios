@@ -17,6 +17,7 @@ import 'package:vehnway/Providers/imu_collection_controller.dart';
 import 'package:vehnway/app.dart';
 import 'package:vehnway/services/cache_service.dart';
 import 'package:vehnway/services/daily_reminder_service.dart';
+import 'package:vehnway/services/firebase_env.dart';
 import 'package:vehnway/services/foreground_collection_service.dart';
 import 'package:vehnway/services/start_drive_widget.dart';
 import 'package:vehnway/services/supabase/supabase_core_service.dart';
@@ -63,14 +64,7 @@ Future<void> _initializeServices() async {
     await dotenv.load(fileName: '.env.$environment');
     _validateEnv();
 
-    await Firebase.initializeApp(
-      options: FirebaseOptions(
-        apiKey: dotenv.get('FIREBASE_API_KEY'),
-        appId: dotenv.get('FIREBASE_APP_ID'),
-        messagingSenderId: dotenv.get('FIREBASE_MESSAGING_SENDER_ID'),
-        projectId: dotenv.get('FIREBASE_PROJECT_ID'),
-      ),
-    ).timeout(
+    await Firebase.initializeApp(options: FirebaseEnv.options).timeout(
       const Duration(seconds: 15),
       onTimeout:
           () => throw TimeoutException('Firebase initialization timed out'),
@@ -97,11 +91,8 @@ Future<void> _initializeServices() async {
 }
 
 void _validateEnv() {
-  const criticalKeys = [
-    'FIREBASE_API_KEY',
-    'FIREBASE_APP_ID',
-    'FIREBASE_MESSAGING_SENDER_ID',
-    'FIREBASE_PROJECT_ID',
+  final criticalKeys = [
+    ...FirebaseEnv.requiredKeys,
     'SUPABASE_URL',
     'SUPABASE_ANON_KEY',
   ];
